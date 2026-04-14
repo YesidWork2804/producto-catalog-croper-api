@@ -24,6 +24,14 @@ import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 
+/**
+ * Controller responsible for handling all product-related HTTP requests.
+ *
+ * Every endpoint in this controller is protected by JWT authentication,
+ * so clients must include a valid Bearer token in the Authorization header.
+ *
+ * Base route: `/products`
+ */
 @ApiTags('Productos')
 @ApiBearerAuth('JWT-auth')
 @UseGuards(JwtAuthGuard)
@@ -31,6 +39,15 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 export class ProductsController {
   constructor(private readonly productsService: ProductsService) {}
 
+  /**
+   * Creates a new product in the catalog.
+   *
+   * Validates the incoming payload through {@link CreateProductDto} (nombre, precio,
+   * and categoria are required; descripcion is optional).
+   *
+   * @param createProductDto - The product data to persist.
+   * @returns The newly created product document, including its generated `_id`.
+   */
   @Post()
   @ApiOperation({ summary: 'Crear un nuevo producto' })
   @ApiResponse({ status: 201, description: 'Producto creado exitosamente' })
@@ -40,6 +57,22 @@ export class ProductsController {
     return this.productsService.create(createProductDto);
   }
 
+  /**
+   * Retrieves a paginated list of products with optional filtering and search.
+   *
+   * Supports:
+   * - **Pagination**: controlled via `page` (default 1) and `limit` (default 10).
+   * - **Category filter**: case-insensitive partial match on the `categoria` field.
+   * - **Search**: case-insensitive partial match across `nombre` and `descripcion`.
+   *
+   * Results are sorted by creation date in descending order (newest first).
+   *
+   * @param page      - The page number to retrieve (defaults to 1).
+   * @param limit     - The maximum number of products per page (defaults to 10).
+   * @param categoria - Optional category string to filter by.
+   * @param search    - Optional search term matched against nombre and descripcion.
+   * @returns An object containing the `productos` array, `total` count, current `page`, and `totalPages`.
+   */
   @Get()
   @ApiOperation({ summary: 'Obtener todos los productos con paginación' })
   @ApiQuery({
@@ -79,6 +112,13 @@ export class ProductsController {
     return this.productsService.findAll(page, limit, categoria, search);
   }
 
+  /**
+   * Returns the list of distinct product categories currently stored in the catalog.
+   *
+   * Useful for populating category filter dropdowns on the client side.
+   *
+   * @returns An array of unique category name strings.
+   */
   @Get('categories')
   @ApiOperation({ summary: 'Obtener todas las categorías disponibles' })
   @ApiResponse({
@@ -89,6 +129,13 @@ export class ProductsController {
     return this.productsService.getCategories();
   }
 
+  /**
+   * Retrieves a single product by its MongoDB ObjectId.
+   *
+   * @param id - The MongoDB ObjectId of the product.
+   * @returns The matching product document.
+   * @throws {NotFoundException} If the id is not a valid ObjectId or no product is found.
+   */
   @Get(':id')
   @ApiOperation({ summary: 'Obtener un producto por ID' })
   @ApiParam({ name: 'id', description: 'ID del producto' })
@@ -98,6 +145,17 @@ export class ProductsController {
     return this.productsService.findOne(id);
   }
 
+  /**
+   * Partially updates an existing product.
+   *
+   * Only the fields present in the request body are updated; omitted fields
+   * remain unchanged. Validation rules from {@link UpdateProductDto} apply.
+   *
+   * @param id               - The MongoDB ObjectId of the product to update.
+   * @param updateProductDto - An object with the fields to update.
+   * @returns The updated product document (after applying the changes).
+   * @throws {NotFoundException} If the id is invalid or the product does not exist.
+   */
   @Patch(':id')
   @ApiOperation({ summary: 'Actualizar un producto' })
   @ApiParam({ name: 'id', description: 'ID del producto a actualizar' })
@@ -110,6 +168,13 @@ export class ProductsController {
     return this.productsService.update(id, updateProductDto);
   }
 
+  /**
+   * Permanently deletes a product from the catalog.
+   *
+   * @param id - The MongoDB ObjectId of the product to delete.
+   * @returns A confirmation object with a `message` field on success.
+   * @throws {NotFoundException} If the id is invalid or the product does not exist.
+   */
   @Delete(':id')
   @ApiOperation({ summary: 'Eliminar un producto' })
   @ApiParam({ name: 'id', description: 'ID del producto a eliminar' })
